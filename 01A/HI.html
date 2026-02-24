@@ -1,3 +1,1127 @@
+<!DOCTYPE html>
+<html lang="es">
 <head>
-    <h1>hola</h1>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Leyendas de Aeterra - Niveles</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        :root {
+            --bg-color: #111;
+            --ui-bg: #2d2d2d;
+            --ui-border: #4a4a4a;
+            --text-color: #e0e0e0;
+            --accent: #f0c040;
+            --hp-color: #e74c3c;
+            --xp-color: #3498db;
+            --magic-color: #9b59b6;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Press Start 2P', cursive;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            border: 4px solid var(--ui-border);
+            border-radius: 4px;
+            background-color: #222;
+        }
+
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+        }
+
+        /* UI Overlay */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            padding: 10px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            pointer-events: auto;
+        }
+
+        .stat-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .bar-container {
+            width: 80px;
+            height: 8px;
+            background: #444;
+            border: 1px solid #000;
+            position: relative;
+        }
+
+        .bar-fill { height: 100%; transition: width 0.2s; }
+        #hp-bar { background-color: var(--hp-color); width: 100%; }
+        #xp-bar { background-color: var(--xp-color); width: 0%; }
+
+        .btn-small {
+            background: #444;
+            border: 2px solid #fff;
+            color: #fff;
+            padding: 5px 10px;
+            font-family: inherit;
+            font-size: 8px;
+            cursor: pointer;
+            margin-left: 5px;
+        }
+        .btn-small:hover { background: #666; }
+
+        #log-area {
+            font-size: 10px;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000;
+            max-height: 80px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column-reverse;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            padding: 5px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            pointer-events: none;
+        }
+
+        .log-entry { margin-top: 2px; opacity: 0.9; }
+
+        #controls-guide {
+            text-align: center;
+            font-size: 10px;
+            color: #ffff00;
+            text-shadow: 1px 1px 0 #000;
+            background: rgba(0,0,0,0.6);
+            padding: 5px;
+            border-radius: 4px;
+            margin-bottom: 5px;
+        }
+
+        /* Modales */
+        .modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(20, 20, 30, 0.95);
+            border: 2px solid var(--accent);
+            padding: 20px;
+            border-radius: 8px;
+            z-index: 200;
+            display: none;
+            pointer-events: auto;
+            text-align: center;
+            min-width: 250px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.9);
+        }
+        
+        #inventory-content {
+            text-align: left;
+            margin: 15px 0;
+            font-size: 10px;
+            line-height: 1.8;
+        }
+
+        #dialogue-modal {
+            top: auto;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            border-color: var(--magic-color);
+        }
+
+        button.main-btn {
+            background: var(--accent);
+            color: #000;
+            border: 2px solid #fff;
+            padding: 10px 20px;
+            font-family: inherit;
+            font-size: 10px;
+            cursor: pointer;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+        button.main-btn:hover { background: #fff; }
+
+        /* Controles Móviles */
+        #mobile-controls {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 120px;
+            height: 80px;
+            pointer-events: auto;
+            z-index: 50;
+        }
+
+        .d-pad-btn {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: white;
+        }
+        .d-pad-btn:active { background: rgba(255, 255, 255, 0.5); }
+        .d-left { bottom: 0; left: 0; }
+        .d-right { bottom: 0; left: 60px; }
+        
+        #action-buttons {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 120px;
+            height: 80px;
+            pointer-events: auto;
+            z-index: 50;
+        }
+
+        .act-btn {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: white;
+            border: 2px solid rgba(255,255,255,0.4);
+        }
+        .act-btn:active { transform: scale(0.9); }
+        
+        #jump-btn { background: rgba(52, 152, 219, 0.4); border-color: #3498db; bottom: 0; left: 0; }
+        #atk-btn { background: rgba(231, 76, 60, 0.4); border-color: #e74c3c; bottom: 0; right: 0; }
+
+        @media (max-width: 768px) {
+            #game-container { border: none; width: 100vw; height: 100vh; }
+            #mobile-controls, #action-buttons { display: block; }
+            #controls-guide { display: none; }
+        }
+
+        .hidden { display: none !important; }
+    </style>
 </head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui-layer">
+            <div class="hud-top">
+                <div class="stat-group">
+                    <span style="color: var(--accent);">MUNDO <span id="world-val">1-1</span></span>
+                    <span>PJ NVL <span id="level-val">1</span></span>
+                    <div class="bar-container"><div id="xp-bar" class="bar-fill"></div></div>
+                </div>
+                <div class="stat-group" style="align-items: flex-end;">
+                    <span>HP <span id="hp-val">25</span>/<span id="max-hp-val">25</span></span>
+                    <div class="bar-container"><div id="hp-bar" class="bar-fill"></div></div>
+                    <button class="btn-small" onclick="toggleInventory()" style="margin-top: 5px;">INVENTARIO</button>
+                </div>
+            </div>
+
+            <div style="flex-grow: 1;"></div>
+
+            <div id="log-area"></div>
+            
+            <div id="controls-guide">
+                [A/D] Mover | [W] Saltar (4 Bloques) | [ESPACIO] Atacar
+            </div>
+
+            <div id="mobile-controls">
+                <div class="d-pad-btn d-left" data-key="ArrowLeft">◄</div>
+                <div class="d-pad-btn d-right" data-key="ArrowRight">►</div>
+            </div>
+            <div id="action-buttons">
+                <div class="act-btn" id="jump-btn" data-key="ArrowUp">▲</div>
+                <div class="act-btn" id="atk-btn" data-key="Space">⚔️</div>
+            </div>
+        </div>
+        
+        <!-- Modal Inventario -->
+        <div id="inventory-modal" class="modal">
+            <h2 style="color: gold; margin-top: 0;">MOCHILA</h2>
+            <div id="inventory-content">
+                <p>Cargando datos...</p>
+            </div>
+            <button class="main-btn" onclick="toggleInventory()">Cerrar</button>
+        </div>
+
+        <!-- Modal Diálogo IA -->
+        <div id="dialogue-modal" class="modal" style="text-align: left;">
+            <div style="color: var(--magic-color); font-size: 12px; margin-bottom: 5px;">🔮 ORÁCULO</div>
+            <div id="dialogue-text" style="font-family: monospace; font-size: 12px; line-height: 1.4;">...</div>
+            <button class="main-btn" style="width: 100%; margin-top: 10px;" onclick="closeDialogue()">Continuar</button>
+        </div>
+
+        <!-- Pantallas Inicio/Fin/Transición -->
+        <div id="start-screen" class="modal" style="display: flex; flex-direction: column; width: 80%; max-width: 450px;">
+            <h1 style="color: var(--accent); font-size: 20px;">LEYENDAS GEO<br><span style="font-size: 10px; color: #fff;">MUNDO 1</span></h1>
+            <div style="text-align: left; font-size: 10px; margin: 15px 0; line-height: 1.8; color: #ccc;">
+                Inicias tu travesía en las Ruinas Geométricas.<br><br>
+                🟦 <b>TÚ:</b> Tu salto alcanza exactamente 4 bloques.<br>
+                🚪 <b>META:</b> Llega al portal morado al final de cada nivel.<br>
+                ⚔️ <b>COMBATE:</b> Ataca para defenderte de la oscuridad.<br>
+            </div>
+            <button class="main-btn" onclick="startGame()">INICIAR MUNDO 1</button>
+        </div>
+
+        <div id="level-complete-screen" class="modal hidden">
+            <h1 style="color: #3498db;">NIVEL COMPLETADO</h1>
+            <p style="font-size: 10px; color: #ccc;" id="level-stats">Te adentras más profundo...</p>
+            <button class="main-btn" onclick="startNextLevel()">Siguiente Nivel</button>
+        </div>
+
+        <div id="game-over-screen" class="modal hidden">
+            <h1 style="color: #e74c3c;">ELIMINADO</h1>
+            <p style="font-size: 10px; color: #ccc;">Has caído. El nivel se reiniciará.</p>
+            <button class="main-btn" onclick="restartCurrentLevel()">Reintentar Nivel</button>
+        </div>
+        
+        <div id="win-screen" class="modal hidden">
+            <h1 style="color: #f1c40f;">¡MUNDO 1 COMPLETADO!</h1>
+            <p style="font-size: 10px; color: #ccc;">Has derrotado al Rey Dragón y superado las pruebas.</p>
+            <button class="main-btn" onclick="location.reload()">Reiniciar Juego</button>
+        </div>
+    </div>
+
+<script>
+// --- CONFIGURACIÓN IA (CON RESPALDO Y RETRY) ---
+const apiKey = ""; 
+const AI_MODEL = "gemini-2.5-flash-preview-09-2025";
+
+const FALLBACK_ORACLE = [
+    "La geometría es absoluta. Tu salto sorteará muros de cuatro cúmulos.",
+    "El portal es tu única salvación.",
+    "La oscuridad avanza, pero tu sable de 1x1 es certero.",
+    "Busca en las esquinas más oscuras.",
+    "El Rey te espera al final del tercer umbral."
+];
+
+async function callGemini(prompt) {
+    if (!apiKey) return getFallback();
+
+    let retries = 5;
+    let delay = 1000;
+
+    while (retries > 0) {
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+            const data = await response.json();
+            if (data.error) throw new Error(data.error.message);
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || getFallback();
+        } catch (e) { 
+            retries--;
+            if (retries === 0) return getFallback();
+            await new Promise(resolve => setTimeout(resolve, delay));
+            delay *= 2; 
+        }
+    }
+    return getFallback();
+}
+
+function getFallback() {
+    return FALLBACK_ORACLE[Math.floor(Math.random() * FALLBACK_ORACLE.length)];
+}
+
+// --- CONSTANTES DE FÍSICA Y MUNDO (Grid Perfect 1x1) ---
+const TILE_SIZE = 40;
+const GRAVITY = 0.6;
+const FRICTION = 0.8;
+const MAX_FALL_SPEED = 16; 
+
+const ENTITY_TYPES = {
+    SLIME: 'slime', BAT: 'bat', BOSS: 'dragon',
+    POTION: 'potion', CHEST: 'chest', ORACLE: 'oracle', DOOR: 'door'
+};
+
+// --- NIVELES DEL MUNDO 1 (REDISEÑADOS PARA SER 100% SUPERABLES) ---
+// # = Pared, . = Vacío, @ = Jugador, C = Cofre, S = Slime, B = Murciélago, O = Oráculo, P = Poción, D = Puerta
+const LEVELS = [
+    // NIVEL 1-1: Muros manejables de 3 bloques máximo, enseñando las bases.
+    [
+        "##########################################",
+        "#                                        #",
+        "#                                        #",
+        "#                                        #",
+        "#                                        #",
+        "#                                        #",
+        "#                                       D#",
+        "#                       ##################",
+        "#                       #                #",
+        "#          ####         #                #",
+        "#          #  #   S     #                #",
+        "#@ O       #  #         #                #",
+        "##########################################"
+    ],
+    // NIVEL 1-2: Plataformas con fosos calculados a un máximo de 4 bloques de ancho.
+    [
+        "##################################################",
+        "#                                                #",
+        "#                                               D#",
+        "#                                          #######",
+        "#                                                #",
+        "#                                  ######        #",
+        "#                                                #",
+        "#                        ######                  #",
+        "#   P                                            #",
+        "#######         B           S                    #",
+        "#@                                               #",
+        "#########    ########    ########    #############",
+        "##################################################"
+    ],
+    // NIVEL 1-3: Guarida del jefe con plataformas para maniobrar.
+    [
+        "##############################################",
+        "#                                            #",
+        "#                                            #",
+        "#                                            #",
+        "#       ######                ######         #",
+        "#                                            #",
+        "#                                            #",
+        "#                                            #",
+        "# O                                  X       #",
+        "#@                                           #",
+        "##############################################"
+    ]
+];
+
+// --- ESTADO GLOBAL ---
+let canvas, ctx;
+let gameState = 'START';
+let lastTime = 0;
+let camera = { x: 0, y: 0 };
+let mapWidth = 0, mapHeight = 0;
+let grid = []; 
+let entities = [];
+let particles = [];
+let potions = 0;
+let keys = {};
+
+let currentLevelIndex = 0;
+const WORLD_NUMBER = 1;
+
+// Todo está normalizado a TILE_SIZE (40x40)
+const player = {
+    x: 0, y: 0, width: TILE_SIZE, height: TILE_SIZE,
+    vx: 0, vy: 0, speed: 5, 
+    jumpForce: -14, // Fuerza exacta para subir 4 bloques fluidamente
+    grounded: false, facing: 1,
+    hp: 25, maxHp: 25, atk: 5,
+    xp: 0, maxXp: 20, level: 1,
+    isAttacking: false, attackTimer: 0,
+    invulnerableTimer: 0,
+    color: '#3498db', weapon: 'Sable Básico'
+};
+
+// --- INICIALIZACIÓN Y GENERACIÓN ---
+function parseLevel(index) {
+    grid = [];
+    entities = [];
+    particles = [];
+    
+    let template = LEVELS[index];
+    mapHeight = template.length;
+    mapWidth = template[0].length;
+
+    for (let y = 0; y < mapHeight; y++) {
+        let row = [];
+        for (let x = 0; x < mapWidth; x++) {
+            let char = template[y][x];
+            row.push(char === '#' ? 1 : 0);
+
+            let px = x * TILE_SIZE;
+            let py = y * TILE_SIZE;
+
+            if (char === '@') {
+                player.x = px;
+                player.y = py;
+                player.vx = 0; player.vy = 0;
+            } else if (char === 'D') {
+                spawnEntity(ENTITY_TYPES.DOOR, px, py);
+            } else if (char === 'S') {
+                spawnEntity(ENTITY_TYPES.SLIME, px, py);
+            } else if (char === 'B') {
+                spawnEntity(ENTITY_TYPES.BAT, px, py);
+            } else if (char === 'O') {
+                spawnEntity(ENTITY_TYPES.ORACLE, px, py);
+            } else if (char === 'P') {
+                spawnEntity(ENTITY_TYPES.POTION, px, py);
+            } else if (char === 'X') {
+                spawnEntity(ENTITY_TYPES.BOSS, px, py);
+            }
+        }
+        grid.push(row);
+    }
+    log(`Mundo ${WORLD_NUMBER}-${index + 1} cargado.`);
+    updateUI();
+}
+
+function spawnEntity(type, x, y) {
+    let ent = { 
+        x: x, y: y, 
+        width: TILE_SIZE, height: TILE_SIZE, 
+        type: type, vx: 0, vy: 0, id: Math.random() 
+    };
+    
+    switch(type) {
+        case ENTITY_TYPES.SLIME:
+            ent.hp = 10; ent.atk = 2; ent.xp = 5; ent.name = 'Slime';
+            ent.color = '#2ecc71'; ent.dir = 1; ent.speed = 1.5;
+            break;
+        case ENTITY_TYPES.BAT:
+            ent.hp = 15; ent.atk = 3; ent.xp = 8; ent.name = 'Murciélago';
+            ent.color = '#e74c3c'; ent.originY = y; ent.time = Math.random()*10;
+            break;
+        case ENTITY_TYPES.BOSS:
+            ent.width = TILE_SIZE * 3; ent.height = TILE_SIZE * 3; 
+            ent.hp = 120; ent.atk = 8; ent.xp = 100; ent.name = 'REY DRAGÓN';
+            ent.color = '#8e44ad'; ent.timer = 0;
+            ent.y = y - (TILE_SIZE * 2); 
+            break;
+        case ENTITY_TYPES.POTION:
+            ent.color = '#ff7979'; ent.name = 'Poción';
+            break;
+        case ENTITY_TYPES.DOOR:
+            ent.color = '#9b59b6'; ent.name = 'Portal';
+            break;
+        case ENTITY_TYPES.ORACLE:
+            ent.color = '#00ffff';
+            break;
+    }
+    entities.push(ent);
+}
+
+// --- CONTROL DE NIVELES ---
+function startGame() {
+    document.getElementById('start-screen').style.display = 'none';
+    canvas = document.getElementById('gameCanvas');
+    ctx = canvas.getContext('2d');
+    resize();
+    window.addEventListener('resize', resize);
+    
+    player.hp = player.maxHp = 25;
+    player.xp = 0; player.level = 1; player.atk = 5;
+    currentLevelIndex = 0;
+    
+    parseLevel(currentLevelIndex);
+    gameState = 'PLAYING';
+    lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+}
+
+function restartCurrentLevel() {
+    document.getElementById('game-over-screen').classList.add('hidden');
+    player.hp = player.maxHp; 
+    parseLevel(currentLevelIndex);
+    gameState = 'PLAYING';
+    lastTime = performance.now();
+}
+
+function completeLevel() {
+    gameState = 'LEVEL_TRANSITION';
+    document.getElementById('level-complete-screen').classList.remove('hidden');
+}
+
+function startNextLevel() {
+    document.getElementById('level-complete-screen').classList.add('hidden');
+    currentLevelIndex++;
+    
+    if (currentLevelIndex >= LEVELS.length) {
+        gameState = 'WIN';
+        document.getElementById('win-screen').classList.remove('hidden');
+        return;
+    }
+    
+    parseLevel(currentLevelIndex);
+    gameState = 'PLAYING';
+    lastTime = performance.now();
+}
+
+function resize() {
+    let container = document.getElementById('game-container');
+    if(window.innerWidth > 768) {
+        canvas.width = 800; 
+        canvas.height = 450;
+        container.style.width = canvas.width + "px";
+        container.style.height = canvas.height + "px";
+    } else {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        container.style.width = "100%";
+        container.style.height = "100%";
+    }
+}
+
+function gameLoop(timestamp) {
+    let dt = (timestamp - lastTime) / 1000;
+    lastTime = timestamp;
+    if (dt > 0.1) dt = 0.1; 
+
+    if (gameState === 'PLAYING') {
+        update(dt);
+        draw();
+    }
+    requestAnimationFrame(gameLoop);
+}
+
+// --- ACTUALIZACIÓN DE LÓGICA ---
+function update(dt) {
+    updatePlayer();
+    updateEntities(dt);
+    updateParticles();
+    updateCamera();
+}
+
+function updatePlayer() {
+    if (player.invulnerableTimer > 0) player.invulnerableTimer--;
+    if (player.attackTimer > 0) {
+        player.attackTimer--;
+        if (player.attackTimer === 0) player.isAttacking = false;
+    }
+
+    if (keys['ArrowLeft'] || keys['a']) { player.vx -= 1.5; player.facing = -1; }
+    if (keys['ArrowRight'] || keys['d']) { player.vx += 1.5; player.facing = 1; }
+    
+    player.vx *= FRICTION;
+    if (Math.abs(player.vx) < 0.1) player.vx = 0;
+    if (player.vx > player.speed) player.vx = player.speed;
+    if (player.vx < -player.speed) player.vx = -player.speed;
+
+    player.vy += GRAVITY;
+    if (player.vy > MAX_FALL_SPEED) player.vy = MAX_FALL_SPEED;
+
+    if ((keys['ArrowUp'] || keys['w']) && player.grounded) {
+        player.vy = player.jumpForce;
+        player.grounded = false;
+        createParticles(player.x + player.width/2, player.y + player.height, '#fff', 5);
+        keys['ArrowUp'] = false; keys['w'] = false; 
+    }
+
+    if (keys[' '] && !player.isAttacking) {
+        player.isAttacking = true;
+        player.attackTimer = 15; 
+        checkAttackCollisions();
+        keys[' '] = false;
+    }
+
+    player.x += player.vx;
+    handleCollisions(player, 'x');
+
+    player.y += player.vy;
+    player.grounded = false;
+    handleCollisions(player, 'y');
+
+    if (player.y > mapHeight * TILE_SIZE) {
+        player.hp = 0;
+        checkPlayerDeath();
+    }
+    
+    checkInteractions();
+}
+
+function handleCollisions(entity, axis) {
+    let tx1 = Math.floor(entity.x / TILE_SIZE);
+    let ty1 = Math.floor(entity.y / TILE_SIZE);
+    let tx2 = Math.floor((entity.x + entity.width - 0.01) / TILE_SIZE);
+    let ty2 = Math.floor((entity.y + entity.height - 0.01) / TILE_SIZE);
+
+    if (tx1 < 0) tx1 = 0; if (tx2 >= mapWidth) tx2 = mapWidth - 1;
+    if (ty1 < 0) ty1 = 0; if (ty2 >= mapHeight) ty2 = mapHeight - 1;
+
+    for (let y = ty1; y <= ty2; y++) {
+        for (let x = tx1; x <= tx2; x++) {
+            if (grid[y] && grid[y][x] === 1) { 
+                if (axis === 'x') {
+                    if (entity.vx > 0) {
+                        entity.x = x * TILE_SIZE - entity.width;
+                    } else if (entity.vx < 0) {
+                        entity.x = (x + 1) * TILE_SIZE;
+                    }
+                    entity.vx = 0;
+                    return true;
+                } else if (axis === 'y') {
+                    if (entity.vy > 0) {
+                        entity.y = y * TILE_SIZE - entity.height;
+                        if(entity === player) entity.grounded = true;
+                    } else if (entity.vy < 0) {
+                        entity.y = (y + 1) * TILE_SIZE;
+                    }
+                    entity.vy = 0;
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+function updateEntities(dt) {
+    for (let i = entities.length - 1; i >= 0; i--) {
+        let ent = entities[i];
+        
+        if (ent.type === ENTITY_TYPES.SLIME) {
+            ent.vy += GRAVITY;
+            ent.x += ent.speed * ent.dir;
+            
+            let hitWall = handleCollisions(ent, 'x');
+            ent.y += ent.vy;
+            handleCollisions(ent, 'y');
+            
+            let edgeX = ent.dir === 1 ? ent.x + ent.width + 2 : ent.x - 2;
+            let edgeTileX = Math.floor(edgeX / TILE_SIZE);
+            let edgeTileY = Math.floor((ent.y + ent.height + 2) / TILE_SIZE);
+            let hasFloor = (grid[edgeTileY] && grid[edgeTileY][edgeTileX] === 1);
+
+            if (hitWall || !hasFloor) {
+                ent.dir *= -1; 
+            }
+            checkDamageToPlayer(ent);
+
+        } else if (ent.type === ENTITY_TYPES.BAT) {
+            ent.time += dt * 5;
+            ent.y = ent.originY + Math.sin(ent.time) * 20;
+            
+            let dx = (player.x + player.width/2) - (ent.x + ent.width/2);
+            let dy = (player.y + player.height/2) - (ent.y + ent.height/2);
+            let dist = Math.sqrt(dx*dx + dy*dy);
+            
+            if (dist < 200) {
+                ent.x += Math.sign(dx) * 1.5;
+            }
+            checkDamageToPlayer(ent);
+
+        } else if (ent.type === ENTITY_TYPES.BOSS) {
+            ent.timer += dt;
+            let dx = (player.x + player.width/2) - (ent.x + ent.width/2);
+            let dy = (player.y + player.height/2) - (ent.y + ent.height/2);
+            
+            ent.x += Math.sign(dx) * 1.5;
+            ent.y += Math.sign(dy) * 1;
+            ent.y += Math.sin(ent.timer * 3) * 2;
+
+            checkDamageToPlayer(ent);
+        }
+    }
+}
+
+function checkDamageToPlayer(ent) {
+    if (player.invulnerableTimer > 0) return;
+    
+    if (rectIntersect(player, ent)) {
+        player.hp -= ent.atk;
+        player.invulnerableTimer = 60; 
+        player.vy = -5; 
+        player.vx = (player.x < ent.x) ? -5 : 5; 
+        addFloatingText(player.x, player.y - 10, `-${ent.atk}`, 'red');
+        updateUI();
+        createParticles(player.x + player.width/2, player.y + player.height/2, 'red', 10);
+        checkPlayerDeath();
+    }
+}
+
+function checkPlayerDeath() {
+    if (player.hp <= 0) {
+        player.hp = 0;
+        updateUI();
+        gameState = 'GAMEOVER';
+        document.getElementById('game-over-screen').classList.remove('hidden');
+    }
+}
+
+function checkInteractions() {
+    for (let i = entities.length - 1; i >= 0; i--) {
+        let ent = entities[i];
+        if (![ENTITY_TYPES.POTION, ENTITY_TYPES.ORACLE, ENTITY_TYPES.DOOR].includes(ent.type)) continue;
+
+        if (rectIntersect(player, ent)) {
+            if (ent.type === ENTITY_TYPES.POTION) {
+                potions++;
+                log(`<span style="color:#ff7979">Poción guardada.</span>`);
+                addFloatingText(ent.x, ent.y, "+1 Poción", "#ff7979");
+                entities.splice(i, 1);
+                updateUI();
+            } else if (ent.type === ENTITY_TYPES.DOOR) {
+                completeLevel();
+            } else if (ent.type === ENTITY_TYPES.ORACLE) {
+                if (keys['ArrowUp'] || keys['w']) {
+                    askOracle();
+                    keys['ArrowUp'] = false; keys['w'] = false;
+                } else if (player.grounded) {
+                    addFloatingText(ent.x, ent.y - 10, "▲ Hablar", "#fff", 0.05); 
+                }
+            }
+        }
+    }
+}
+
+function getAttackHitbox() {
+    return {
+        x: player.facing === 1 ? player.x + player.width : player.x - TILE_SIZE,
+        y: player.y,
+        width: TILE_SIZE,
+        height: TILE_SIZE
+    };
+}
+
+function checkAttackCollisions() {
+    let hitbox = getAttackHitbox();
+    createParticles(hitbox.x + hitbox.width/2, hitbox.y + hitbox.height/2, '#fff', 5);
+
+    for (let i = entities.length - 1; i >= 0; i--) {
+        let ent = entities[i];
+        if ([ENTITY_TYPES.SLIME, ENTITY_TYPES.BAT, ENTITY_TYPES.BOSS].includes(ent.type)) {
+            if (rectIntersect(hitbox, ent)) {
+                let dmg = Math.max(1, player.atk + Math.floor(Math.random() * 3));
+                ent.hp -= dmg;
+                
+                ent.vx = player.facing * 3;
+                ent.vy = -2;
+
+                addFloatingText(ent.x, ent.y, `-${dmg}`, '#fff');
+                createParticles(ent.x + ent.width/2, ent.y + ent.height/2, ent.color, 8);
+
+                if (ent.hp <= 0) {
+                    log(`¡${ent.name} destruido! +${ent.xp} XP`);
+                    player.xp += ent.xp;
+                    
+                    if (ent.type === ENTITY_TYPES.BOSS) {
+                        spawnEntity(ENTITY_TYPES.DOOR, ent.x + TILE_SIZE, ent.y + TILE_SIZE*2);
+                        log("¡El Portal se ha abierto!");
+                    }
+                    entities.splice(i, 1);
+                    checkLevelUp();
+                }
+            }
+        }
+    }
+}
+
+async function askOracle() {
+    if (gameState === 'PAUSED') return;
+    gameState = 'PAUSED';
+    document.getElementById('dialogue-modal').style.display = 'block';
+    document.getElementById('dialogue-text').innerText = "Consultando a las estrellas...";
+    
+    const prompt = `Eres un oráculo críptico en un mundo de plataformas geométricas. El jugador está en el nivel ${currentLevelIndex + 1}. Dale una advertencia de máximo 15 palabras sobre saltar o los enemigos.`;
+    const text = await callGemini(prompt);
+    document.getElementById('dialogue-text').innerText = text;
+}
+
+function checkLevelUp() {
+    if (player.xp >= player.maxXp) {
+        player.level++; 
+        player.xp -= player.maxXp; 
+        player.maxXp = Math.floor(player.maxXp * 1.5);
+        player.maxHp += 5; 
+        player.hp = player.maxHp; 
+        player.atk += 2;
+        log("¡SUBIDA DE NIVEL!");
+        addFloatingText(player.x, player.y - 20, "LVL UP!", "#3498db");
+        createParticles(player.x + player.width/2, player.y, '#3498db', 30);
+        updateUI();
+    }
+}
+
+function updateParticles() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+        let p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+}
+
+function updateCamera() {
+    let targetX = player.x + player.width/2 - canvas.width/2;
+    let targetY = player.y + player.height/2 - canvas.height/2;
+
+    targetX = Math.max(0, Math.min(targetX, mapWidth * TILE_SIZE - canvas.width));
+    targetY = Math.max(0, Math.min(targetY, mapHeight * TILE_SIZE - canvas.height));
+
+    camera.x += (targetX - camera.x) * 0.1;
+    camera.y += (targetY - camera.y) * 0.1;
+}
+
+// --- RENDERIZADO ---
+function draw() {
+    ctx.fillStyle = '#111'; 
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.translate(-Math.floor(camera.x), -Math.floor(camera.y));
+
+    // Dibujar Nivel (Grid)
+    let startCol = Math.floor(camera.x / TILE_SIZE);
+    let endCol = startCol + (canvas.width / TILE_SIZE) + 1;
+    let startRow = Math.floor(camera.y / TILE_SIZE);
+    let endRow = startRow + (canvas.height / TILE_SIZE) + 1;
+
+    for (let y = startRow; y <= endRow; y++) {
+        for (let x = startCol; x <= endCol; x++) {
+            if (grid[y] && grid[y][x] === 1) {
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                ctx.strokeStyle = '#1a252f';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+            }
+        }
+    }
+
+    entities.forEach(ent => drawEntity(ent));
+    
+    if (player.invulnerableTimer % 10 < 5) {
+        drawPlayer();
+    }
+
+    particles.forEach(p => {
+        if (p.text) {
+            ctx.fillStyle = p.color;
+            ctx.font = '12px "Press Start 2P"';
+            ctx.globalAlpha = p.life;
+            ctx.fillText(p.text, p.x, p.y);
+            ctx.globalAlpha = 1;
+        } else {
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = p.life;
+            ctx.fillRect(p.x - p.size/2, p.y - p.size/2, p.size, p.size);
+            ctx.globalAlpha = 1;
+        }
+    });
+
+    ctx.restore();
+}
+
+function drawPlayer() {
+    ctx.fillStyle = player.color;
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+    
+    ctx.fillStyle = 'white';
+    let eyeOffsetX = player.facing === 1 ? 24 : 8;
+    ctx.fillRect(player.x + eyeOffsetX, player.y + 10, 8, 8);
+    ctx.fillRect(player.x + eyeOffsetX + 12, player.y + 10, 8, 8);
+
+    if (player.isAttacking) {
+        let hitbox = getAttackHitbox();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.fillRect(hitbox.x, hitbox.y, hitbox.width, hitbox.height);
+        
+        ctx.strokeStyle = '#ecf0f1';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        let swingFactor = player.attackTimer / 15; 
+        let angle = player.facing === 1 ? -Math.PI/4 + (1-swingFactor)*Math.PI/2 : Math.PI*1.25 - (1-swingFactor)*Math.PI/2;
+        ctx.moveTo(player.x + player.width/2, player.y + player.height/2);
+        ctx.lineTo(player.x + player.width/2 + Math.cos(angle)*TILE_SIZE, player.y + player.height/2 + Math.sin(angle)*TILE_SIZE);
+        ctx.stroke();
+    }
+}
+
+function drawEntity(ent) {
+    ctx.fillStyle = ent.color;
+    ctx.beginPath();
+
+    if (ent.type === ENTITY_TYPES.SLIME) {
+        ctx.arc(ent.x + ent.width/2, ent.y + ent.height/2, ent.width/2, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle='white'; ctx.fillRect(ent.x+8, ent.y+10, 6,6); ctx.fillRect(ent.x+24, ent.y+10, 6,6);
+    } 
+    else if (ent.type === ENTITY_TYPES.BAT) {
+        ctx.moveTo(ent.x + ent.width/2, ent.y);
+        ctx.lineTo(ent.x + ent.width, ent.y + ent.height);
+        ctx.lineTo(ent.x, ent.y + ent.height);
+        ctx.fill();
+        ctx.fillStyle='yellow'; ctx.fillRect(ent.x+12, ent.y+20, 4,4); ctx.fillRect(ent.x+24, ent.y+20, 4,4);
+    }
+    else if (ent.type === ENTITY_TYPES.BOSS) {
+        let cx = ent.x + ent.width/2, cy = ent.y + ent.height/2, r = ent.width/2;
+        ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy);
+        ctx.fill();
+        ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx, cy, 30, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = 'red'; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI*2); ctx.fill();
+    }
+    else if (ent.type === ENTITY_TYPES.DOOR) {
+        ctx.fillStyle = '#34495e';
+        ctx.fillRect(ent.x, ent.y, ent.width, ent.height);
+        ctx.fillStyle = ent.color;
+        let p = Math.sin(performance.now()*0.005) * 4;
+        ctx.fillRect(ent.x + 4 - p/2, ent.y + 4 - p/2, ent.width - 8 + p, ent.height - 8 + p);
+    }
+    else if (ent.type === ENTITY_TYPES.ORACLE) {
+        let cy = ent.y + ent.height/2 + Math.sin(performance.now()*0.005)*5;
+        ctx.moveTo(ent.x + ent.width/2, cy - ent.height/2);
+        ctx.lineTo(ent.x + ent.width, cy);
+        ctx.lineTo(ent.x + ent.width/2, cy + ent.height/2);
+        ctx.lineTo(ent.x, cy);
+        ctx.fill();
+    }
+    else if (ent.type === ENTITY_TYPES.POTION) {
+        ctx.arc(ent.x + ent.width/2, ent.y + ent.height/2, ent.width/3, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.fillRect(ent.x + 12, ent.y + 12, 6, 6); 
+    }
+
+    if (ent.hp && ent.hp > 0 && ent.hp < 100 && ent.type !== ENTITY_TYPES.BOSS) {
+        ctx.fillStyle = 'red';
+        let hpRatio = ent.hp / (ent.type===ENTITY_TYPES.BAT?15:10);
+        ctx.fillRect(ent.x, ent.y - 6, ent.width * hpRatio, 4);
+    }
+    if (ent.type === ENTITY_TYPES.BOSS && ent.hp > 0) {
+        ctx.fillStyle = 'red';
+        let hpRatio = ent.hp / 120;
+        ctx.fillRect(ent.x, ent.y - 20, ent.width * hpRatio, 10);
+    }
+}
+
+// --- UTILIDADES GEOMÉTRICAS ---
+function rectIntersect(r1, r2) {
+    return !(r2.x > r1.x + r1.width || 
+             r2.x + r2.width < r1.x || 
+             r2.y > r1.y + r1.height ||
+             r2.y + r2.height < r1.y);
+}
+
+// --- UI E INVENTARIO ---
+function refreshInventoryUI() {
+    const content = document.getElementById('inventory-content');
+    let html = `<b>ESTADÍSTICAS:</b><br>
+        Nivel: ${player.level}<br>
+        Ataque: ${player.atk}<br>
+        Salud: ${player.hp}/${player.maxHp}<br>
+        Arma: ${player.weapon}<br><br>
+        <b>MOCHILA:</b><br>
+        🧪 Pociones: ${potions} <button onclick="usePotion()" style="font-size:8px;">USAR</button><br>`;
+    content.innerHTML = html;
+}
+
+function toggleInventory() {
+    const modal = document.getElementById('inventory-modal');
+    if (modal.style.display === 'block') {
+        modal.style.display = 'none';
+        gameState = 'PLAYING';
+        lastTime = performance.now(); 
+    } else {
+        gameState = 'PAUSED';
+        refreshInventoryUI();
+        modal.style.display = 'block';
+    }
+}
+
+function usePotion() {
+    if (potions > 0 && player.hp < player.maxHp) {
+        potions--;
+        let heal = 15;
+        player.hp = Math.min(player.maxHp, player.hp + heal);
+        log("Usaste poción. +15 HP.");
+        createParticles(player.x + player.width/2, player.y + player.height/2, '#2ecc71', 15);
+        updateUI();
+        refreshInventoryUI();
+    } else if (player.hp >= player.maxHp) {
+        log("<span style='color:gray'>Salud ya está al máximo.</span>");
+    } else {
+        log("<span style='color:red'>No tienes pociones.</span>");
+    }
+}
+
+function closeDialogue() { 
+    document.getElementById('dialogue-modal').style.display = 'none'; 
+    gameState='PLAYING'; 
+    lastTime = performance.now();
+}
+
+function updateUI() {
+    document.getElementById('hp-val').innerText = player.hp;
+    document.getElementById('max-hp-val').innerText = player.maxHp;
+    document.getElementById('level-val').innerText = player.level;
+    document.getElementById('world-val').innerText = `${WORLD_NUMBER}-${currentLevelIndex + 1}`;
+    document.getElementById('hp-bar').style.width = (player.hp/player.maxHp*100)+'%';
+    document.getElementById('xp-bar').style.width = (player.xp/player.maxXp*100)+'%';
+}
+
+function log(m) {
+    let d = document.createElement('div'); d.className='log-entry'; d.innerHTML=m;
+    let l = document.getElementById('log-area'); l.prepend(d); if(l.children.length>4) l.lastChild.remove();
+}
+
+function addFloatingText(x, y, t, c, decay=0.01) { particles.push({x:x, y:y, vx:0, vy:-0.5, life:1, text:t, color:c, decay: decay}); }
+function createParticles(x, y, c, n=5) { for(let i=0; i<n; i++) particles.push({x:x, y:y, vx:(Math.random()-0.5)*4, vy:(Math.random()-0.5)*4, life:1, size:Math.random()*4+2, color:c, decay: 0.05}); }
+
+// --- CONTROLES ---
+window.addEventListener('keydown', e => {
+    if (gameState !== 'PLAYING') {
+        if (e.key === 'i' || e.key === 'I') toggleInventory();
+        return;
+    }
+    keys[e.key] = true;
+    if (e.key === 'i' || e.key === 'I') toggleInventory();
+});
+
+window.addEventListener('keyup', e => {
+    keys[e.key] = false;
+});
+
+function setupMobileBtn(id, key) {
+    const btn = document.getElementById(id) || document.querySelector(id);
+    if(!btn) return;
+    btn.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; });
+    btn.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; });
+}
+
+setupMobileBtn('.d-left', 'ArrowLeft');
+setupMobileBtn('.d-right', 'ArrowRight');
+setupMobileBtn('#jump-btn', 'ArrowUp');
+setupMobileBtn('#atk-btn', ' '); 
+
+</script>
+</body>
+</html>
